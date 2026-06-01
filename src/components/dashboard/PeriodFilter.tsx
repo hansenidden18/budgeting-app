@@ -29,9 +29,9 @@ const YEARS = Array.from({ length: 5 }, (_, i) => String(currentYear - i))
 
 export function PeriodFilter({ month, year, onMonthChange, onYearChange }: PeriodFilterProps) {
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-2 w-full sm:w-auto">
       <Select value={month} onValueChange={onMonthChange}>
-        <SelectTrigger className="w-36">
+        <SelectTrigger className="flex-1 sm:w-36 sm:flex-none">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -41,7 +41,7 @@ export function PeriodFilter({ month, year, onMonthChange, onYearChange }: Perio
         </SelectContent>
       </Select>
       <Select value={year} onValueChange={onYearChange}>
-        <SelectTrigger className="w-28">
+        <SelectTrigger className="flex-1 sm:w-28 sm:flex-none">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

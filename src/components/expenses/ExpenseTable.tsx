@@ -208,8 +208,85 @@ export function ExpenseTable({ expenses, onEdit, onRefresh }: ExpenseTableProps)
         </div>
       </div>
 
+      {/* Mobile card list */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={`mcards-${currentPage}`}
+          variants={shouldAnimate ? containerVariants : {}}
+          initial={shouldAnimate ? "hidden" : "visible"}
+          animate="visible"
+          className="md:hidden space-y-2"
+        >
+          {paginated.map((expense) => (
+            <motion.div
+              key={expense.id}
+              variants={shouldAnimate ? rowVariants : {}}
+              className={`flex items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-colors ${
+                selectedIds.has(expense.id)
+                  ? "border-primary/40 bg-primary/5"
+                  : "border-border/50 bg-muted/5"
+              }`}
+            >
+              <input
+                type="checkbox"
+                className="h-4 w-4 shrink-0 rounded border-border/40 cursor-pointer"
+                style={mounted ? { accentColor: isDark ? "rgb(113, 113, 122)" : "rgb(161, 161, 170)" } : {}}
+                checked={selectedIds.has(expense.id)}
+                onChange={() => toggleSelect(expense.id)}
+              />
+
+              <button
+                onClick={() => onEdit(expense)}
+                className="min-w-0 flex-1 text-left"
+              >
+                <div className="flex items-center gap-1.5">
+                  <span className="truncate text-sm font-medium text-foreground">{expense.description}</span>
+                  {expense.subscriptionId && (
+                    <Repeat className="h-3 w-3 shrink-0 text-muted-foreground" />
+                  )}
+                </div>
+                <div className="mt-1 flex items-center gap-2">
+                  <span
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium"
+                    style={{
+                      backgroundColor: expense.category.color + "18",
+                      color: expense.category.color,
+                    }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: expense.category.color }} />
+                    {expense.category.name}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{formatDate(expense.date)}</span>
+                </div>
+              </button>
+
+              <span className={`shrink-0 text-sm font-mono ${expense.amount < 0 ? "text-green-500" : "text-foreground/80"}`}>
+                {formatCurrency(expense.amount)}
+              </span>
+
+              <div className="flex shrink-0 flex-col gap-0.5">
+                <button
+                  onClick={() => onEdit(expense)}
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/40 hover:text-foreground transition-colors"
+                  aria-label="Edit"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  onClick={() => handleDelete(expense)}
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-destructive hover:bg-destructive/10 transition-colors"
+                  aria-label="Delete"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </motion.div>
+          ))}
+        </motion.div>
+      </AnimatePresence>
+
       {/* Table */}
-      <div className="bg-background border border-border/50 overflow-hidden rounded-lg relative">
+      <div className="hidden md:block bg-background border border-border/50 overflow-hidden rounded-lg relative">
         <div className="overflow-x-auto">
           <div className="min-w-[700px]">
             {/* Header */}

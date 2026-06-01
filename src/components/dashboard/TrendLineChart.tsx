@@ -63,7 +63,7 @@ export function TrendLineChart({ data, budgetLimit }: TrendLineChartProps) {
   return (
     <div>
       {/* Summary stats */}
-      <div className="flex gap-6 mb-4 px-1">
+      <div className="flex flex-wrap gap-x-6 gap-y-2 mb-4 px-1">
         <div>
           <p className="text-xs text-muted-foreground">Average</p>
           <p className="text-sm font-mono font-semibold">${avg.toFixed(0)}</p>

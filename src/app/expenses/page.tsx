@@ -77,12 +77,12 @@ export default function ExpensesPage() {
             {expenses.length} record(s) - Total: <span className="font-medium">{formatCurrency(totalAmount)}</span>
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setShowImport(true)}>
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => setShowImport(true)}>
             <Upload className="mr-2 h-4 w-4" /> Import CSV
           </Button>
-          <ExportCsvButton month={month} year={year} categoryId="0" />
-          <Button onClick={() => setShowAdd(true)}>
+          <ExportCsvButton month={month} year={year} categoryId="0" className="flex-1 sm:flex-none" />
+          <Button className="flex-1 sm:flex-none" onClick={() => setShowAdd(true)}>
             <Plus className="mr-2 h-4 w-4" /> Add Expense
           </Button>
         </div>

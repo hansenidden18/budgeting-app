@@ -57,7 +57,7 @@ export function ExpenseFilters({
     <div className="space-y-3">
       <div className="flex flex-wrap gap-3">
         <Select value={year} onValueChange={onYearChange}>
-          <SelectTrigger className="w-28">
+          <SelectTrigger className="flex-1 min-w-[110px] sm:w-28 sm:flex-none">
             <SelectValue placeholder="Year" />
           </SelectTrigger>
           <SelectContent>
@@ -68,7 +68,7 @@ export function ExpenseFilters({
         </Select>
 
         <Select value={month} onValueChange={onMonthChange}>
-          <SelectTrigger className="w-36">
+          <SelectTrigger className="flex-1 min-w-[130px] sm:w-36 sm:flex-none">
             <SelectValue placeholder="Month" />
           </SelectTrigger>
           <SelectContent>
@@ -82,7 +82,7 @@ export function ExpenseFilters({
           placeholder="Search description..."
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-52"
+          className="w-full sm:w-52"
         />
       </div>
 

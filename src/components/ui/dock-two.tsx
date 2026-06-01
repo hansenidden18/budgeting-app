@@ -45,7 +45,7 @@ const DockIconButton = React.forwardRef<HTMLButtonElement, DockIconButtonProps>(
         whileTap={{ scale: 0.95 }}
         onClick={onClick}
         className={cn(
-          "relative group p-3 rounded-lg",
+          "relative group p-2 sm:p-3 rounded-lg",
           "hover:bg-secondary transition-colors",
           active && "bg-primary/10 text-primary",
           className
@@ -71,13 +71,13 @@ DockIconButton.displayName = "DockIconButton"
 const Dock = React.forwardRef<HTMLDivElement, DockProps>(
   ({ items, className }, ref) => {
     return (
-      <div ref={ref} className={cn("fixed bottom-4 left-1/2 -translate-x-1/2 z-50", className)}>
+      <div ref={ref} className={cn("fixed bottom-4 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-1rem)]", className)}>
         <motion.div
           initial="initial"
           animate="animate"
           variants={floatingAnimation}
           className={cn(
-            "flex items-center gap-1 p-2 rounded-2xl",
+            "flex items-center justify-center gap-0.5 sm:gap-1 p-1.5 sm:p-2 rounded-2xl",
             "backdrop-blur-lg border shadow-lg",
             "bg-background/90 border-border",
             "hover:shadow-xl transition-shadow duration-300"

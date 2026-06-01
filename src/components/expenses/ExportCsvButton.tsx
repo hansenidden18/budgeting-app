@@ -7,9 +7,10 @@ interface ExportCsvButtonProps {
   month: string
   year: string
   categoryId: string
+  className?: string
 }
 
-export function ExportCsvButton({ month, year, categoryId }: ExportCsvButtonProps) {
+export function ExportCsvButton({ month, year, categoryId, className }: ExportCsvButtonProps) {
   function handleExport() {
     const params = new URLSearchParams()
     if (year) params.set("year", year)
@@ -19,7 +20,7 @@ export function ExportCsvButton({ month, year, categoryId }: ExportCsvButtonProp
   }
 
   return (
-    <Button variant="outline" onClick={handleExport}>
+    <Button variant="outline" onClick={handleExport} className={className}>
       <Download className="mr-2 h-4 w-4" /> Export CSV
     </Button>
   )
