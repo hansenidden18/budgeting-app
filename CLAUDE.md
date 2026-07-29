@@ -19,8 +19,8 @@ npm start                # Start production server
 # Docker
 docker-compose up --build   # Build and start (first run)
 docker-compose up -d        # Start in background (subsequent runs)
-docker-compose down         # Stop (data persists in named volume)
-docker-compose down -v      # Stop AND delete all data
+docker-compose down         # Stop (data persists on the host bind mount)
+docker-compose down -v      # Stop (bind-mounted data is NOT deleted)
 ```
 
 ## Architecture
@@ -106,8 +106,10 @@ The parser in `csv.ts` handles:
 
 ### Docker / Data Persistence
 
-- Named volume `budget-data` mounts to `/app/data` inside container
-- SQLite file lives in the volume, survives `docker-compose down`
+- The DB is a **host bind mount**, not a named volume: `${BUDGET_DATA_DIR}` -> `/app/data`
+- `BUDGET_DATA_DIR` defaults to `/mnt/nvme1/budget-app`; override in `.env`
+- The host dir must be owned by uid/gid **1001** (the `nextjs` user in the Dockerfile)
+- Consequence: `docker-compose down -v` does NOT delete data anymore
 - `docker-entrypoint.sh` runs `prisma db push` (idempotent) on every start
 - `next.config.ts` has `output: "standalone"` required for Docker
 
@@ -116,6 +118,13 @@ The parser in `csv.ts` handles:
 ```bash
 # First-time setup on any Linux machine with Docker
 git clone <repo>
+cd budgeting-app
+
+# Point at wherever the data disk is mounted, then create the dir as uid 1001
+echo 'BUDGET_DATA_DIR="/mnt/nvme1/budget-app"' > .env
+sudo mkdir -p /mnt/nvme1/budget-app
+sudo chown 1001:1001 /mnt/nvme1/budget-app
+
 docker-compose up --build -d
 
 # Access at http://<machine-ip>:3000
@@ -124,13 +133,19 @@ docker-compose up --build -d
 git pull
 docker-compose up --build -d
 
-# Backup your data
-docker run --rm -v budget-data:/data -v $(pwd):/backup alpine \
-  tar czf /backup/budget-backup-$(date +%Y%m%d).tar.gz /data
+# Backup your data (stop first - never copy a live SQLite file)
+docker-compose down
+tar czf budget-backup-$(date +%Y%m%d).tar.gz -C /mnt/nvme1 budget-app
+docker-compose up -d
 
 # Restore
-docker run --rm -v budget-data:/data -v $(pwd):/backup alpine \
-  tar xzf /backup/budget-backup-YYYYMMDD.tar.gz -C /
+docker-compose down
+tar xzf budget-backup-YYYYMMDD.tar.gz -C /mnt/nvme1
+docker-compose up -d
 ```
 
-To expose on a custom port, change `3000:3000` to `<port>:3000` in `docker-compose.yml`.
+Moving to another machine: `docker-compose down`, unplug the disk, then on the new
+host clone the repo, set `BUDGET_DATA_DIR` to the new mount path, and
+`docker-compose up --build -d`. The existing `budget.db` is reused as-is.
+
+To expose on a custom port, set `BUDGET_PORT` in `.env`.

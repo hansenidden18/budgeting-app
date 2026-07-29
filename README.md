@@ -67,31 +67,61 @@ docker-compose up --build -d
 
 ### Change the port
 
-Edit `docker-compose.yml` and change `3000:3000` to `<your-port>:3000`:
+Set `BUDGET_PORT` in `.env` (no need to edit `docker-compose.yml`):
 
-```yaml
-ports:
-  - "8080:3000"   # now accessible at http://<ip>:8080
+```bash
+BUDGET_PORT="8080"   # now accessible at http://<ip>:8080
 ```
 
 ---
 
-## Backup & Restore
+## Where the data lives
 
-Data lives in a Docker named volume (`budget-data`).
+The SQLite database is **not** in a Docker volume. It is bind-mounted from a host
+directory so the whole dataset is one portable file you can move between machines:
+
+```
+${BUDGET_DATA_DIR}/budget.db   ->   /app/data/budget.db inside the container
+```
+
+`BUDGET_DATA_DIR` defaults to `/mnt/nvme1/budget-app`. Override it in `.env` when
+the disk is mounted somewhere else.
+
+The directory must be owned by uid/gid **1001**, which is the `nextjs` user the
+container runs as:
 
 ```bash
-# Backup to current directory
-docker run --rm \
-  -v budget-data:/data \
-  -v $(pwd):/backup \
-  alpine tar czf /backup/budget-$(date +%Y%m%d).tar.gz /data
+sudo install -d -o 1001 -g 1001 -m 755 /mnt/nvme1/budget-app
+```
 
-# Restore from backup
-docker run --rm \
-  -v budget-data:/data \
-  -v $(pwd):/backup \
-  alpine tar xzf /backup/budget-YYYYMMDD.tar.gz -C /
+Because this is a bind mount, `docker-compose down -v` no longer deletes your data.
+
+### Moving the data to another machine
+
+```bash
+docker-compose down          # stop first - never copy a live SQLite file
+# unplug the disk, plug it into the new machine, then there:
+git clone https://github.com/hansenidden18/budgeting-app.git
+cd budgeting-app
+echo 'BUDGET_DATA_DIR="/path/where/disk/is/mounted/budget-app"' > .env
+docker-compose up --build -d
+```
+
+The existing `budget.db` is picked up as-is; `prisma db push` on startup is
+idempotent and the seed step skips a non-empty database.
+
+## Backup & Restore
+
+```bash
+# Backup (stop the app first so the DB is not mid-write)
+docker-compose down
+tar czf budget-$(date +%Y%m%d).tar.gz -C /mnt/nvme1 budget-app
+docker-compose up -d
+
+# Restore
+docker-compose down
+tar xzf budget-YYYYMMDD.tar.gz -C /mnt/nvme1
+docker-compose up -d
 ```
 
 ---
