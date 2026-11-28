@@ -9,15 +9,29 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { name, type, balance } = await request.json()
+  let body: { name: unknown; type: unknown; balance: unknown }
+  try {
+    body = await request.json()
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 })
+  }
+
+  const name = typeof body.name === "string" ? body.name.trim() : ""
+  const type = typeof body.type === "string" ? body.type.trim() : ""
   if (!name || !type) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
   }
+
+  const parsedBalance = body.balance == null ? 0 : Number(body.balance)
+  if (!Number.isFinite(parsedBalance)) {
+    return NextResponse.json({ error: "Balance must be a number" }, { status: 400 })
+  }
+
   const account = await prisma.account.create({
     data: {
-      name: name.trim(),
+      name,
       type,
-      balance: balance !== undefined ? parseFloat(balance) : 0,
+      balance: parsedBalance,
     },
   })
   return NextResponse.json(account, { status: 201 })

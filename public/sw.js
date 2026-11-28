@@ -3,7 +3,7 @@
 // app shell and Next static assets. Data (/api/*) is always fetched live,
 // since it lives in SQLite and is not meaningful offline.
 
-const CACHE = "budget-cache-v1"
+const CACHE = "budget-cache-v2"
 const APP_SHELL = ["/dashboard", "/offline"]
 
 self.addEventListener("install", (event) => {
@@ -35,8 +35,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          const copy = res.clone()
-          caches.open(CACHE).then((c) => c.put(request, copy))
+          if (res.ok) {
+            const copy = res.clone()
+            caches.open(CACHE).then((c) => c.put(request, copy))
+          }
           return res
         })
         .catch(() => caches.match(request).then((r) => r || caches.match("/offline")))
@@ -49,11 +51,17 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.match(request).then((cached) => {
         const network = fetch(request).then((res) => {
-          const copy = res.clone()
-          caches.open(CACHE).then((c) => c.put(request, copy))
+          if (res.ok) {
+            const copy = res.clone()
+            caches.open(CACHE).then((c) => c.put(request, copy))
+          }
           return res
         })
-        return cached || network
+        if (cached) {
+          event.waitUntil(network.catch(() => undefined))
+          return cached
+        }
+        return network
       })
     )
   }

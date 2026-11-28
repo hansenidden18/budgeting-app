@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -72,25 +73,29 @@ export function GoalForm({ goal, open, onOpenChange, onSuccess }: GoalFormProps)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !loading && onOpenChange(next)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit Goal" : "New Savings Goal"}</DialogTitle>
+          <DialogTitle>{isEdit ? "Edit goal" : "New savings goal"}</DialogTitle>
+          <DialogDescription>
+            Define a target amount and track how much you have set aside.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="goal-name">Goal Name</Label>
+            <Label htmlFor="goal-name">Goal name</Label>
             <Input
               id="goal-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Emergency Fund, Vacation"
+              className="h-11 rounded-xl"
               required
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="target-amount">Target Amount ($)</Label>
+              <Label htmlFor="target-amount">Target amount ($)</Label>
               <Input
                 id="target-amount"
                 type="number"
@@ -98,11 +103,12 @@ export function GoalForm({ goal, open, onOpenChange, onSuccess }: GoalFormProps)
                 value={targetAmount}
                 onChange={(e) => setTargetAmount(e.target.value)}
                 placeholder="10000"
+                className="h-11 rounded-xl"
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="current-amount">Current Amount ($)</Label>
+              <Label htmlFor="current-amount">Current amount ($)</Label>
               <Input
                 id="current-amount"
                 type="number"
@@ -110,6 +116,7 @@ export function GoalForm({ goal, open, onOpenChange, onSuccess }: GoalFormProps)
                 value={currentAmount}
                 onChange={(e) => setCurrentAmount(e.target.value)}
                 placeholder="0"
+                className="h-11 rounded-xl"
               />
             </div>
           </div>
@@ -120,14 +127,21 @@ export function GoalForm({ goal, open, onOpenChange, onSuccess }: GoalFormProps)
               type="date"
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
+              className="h-11 rounded-xl"
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 rounded-xl"
+              disabled={loading}
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? "Saving..." : isEdit ? "Save" : "Create"}
+            <Button type="submit" className="h-11 rounded-xl" disabled={loading}>
+              {loading ? "Saving..." : isEdit ? "Save changes" : "Create goal"}
             </Button>
           </DialogFooter>
         </form>

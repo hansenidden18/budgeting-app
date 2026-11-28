@@ -1,12 +1,14 @@
 "use client"
 
 import { useEffect, useState, useCallback } from "react"
-import { Plus } from "lucide-react"
+import { CalendarClock, Plus, Repeat } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { PageHeader } from "@/components/ui/page-header"
+import { PageState } from "@/components/ui/page-state"
+import { StatCard } from "@/components/ui/stat-card"
 import { SubscriptionList } from "@/components/subscriptions/SubscriptionList"
 import { SubscriptionForm } from "@/components/subscriptions/SubscriptionForm"
-import { formatCurrency } from "@/lib/utils"
+import { formatCurrency, pluralize } from "@/lib/utils"
 import type { Subscription, Category } from "@/lib/types"
 
 export default function SubscriptionsPage() {
@@ -14,21 +16,36 @@ export default function SubscriptionsPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [showAdd, setShowAdd] = useState(false)
   const [editing, setEditing] = useState<Subscription | undefined>()
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  const fetchSubscriptions = useCallback(async () => {
-    const res = await fetch("/api/subscriptions")
-    setSubscriptions(await res.json())
-  }, [])
-
-  const fetchCategories = useCallback(async () => {
-    const res = await fetch("/api/categories")
-    setCategories(await res.json())
+  const fetchData = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [subscriptionsRes, categoriesRes] = await Promise.all([
+        fetch("/api/subscriptions"),
+        fetch("/api/categories"),
+      ])
+      if (!subscriptionsRes.ok || !categoriesRes.ok) {
+        throw new Error("Subscriptions request failed")
+      }
+      const [subscriptionsData, categoriesData] = await Promise.all([
+        subscriptionsRes.json(),
+        categoriesRes.json(),
+      ])
+      setSubscriptions(subscriptionsData)
+      setCategories(categoriesData)
+    } catch {
+      setError("Unable to load subscriptions.")
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => {
-    fetchSubscriptions()
-    fetchCategories()
-  }, [fetchSubscriptions, fetchCategories])
+    void fetchData()
+  }, [fetchData])
 
   const activeMonthly = subscriptions.filter((s) => s.active)
   const monthlyTotal = activeMonthly.reduce((sum, s) => {
@@ -39,54 +56,52 @@ export default function SubscriptionsPage() {
   }, 0)
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Subscriptions</h1>
-          <p className="text-sm text-muted-foreground">Manage recurring expenses</p>
-        </div>
-        <Button onClick={() => setShowAdd(true)}>
-          <Plus className="mr-2 h-4 w-4" /> Add Subscription
-        </Button>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Monthly Cost (est.)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{formatCurrency(monthlyTotal)}</p>
-            <p className="text-xs text-muted-foreground">
-              {activeMonthly.length} active subscription{activeMonthly.length !== 1 ? "s" : ""}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Yearly Cost (est.)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{formatCurrency(monthlyTotal * 12)}</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <SubscriptionList
-        subscriptions={subscriptions}
-        onEdit={(sub) => setEditing(sub)}
-        onRefresh={fetchSubscriptions}
+    <div className="page-enter space-y-6">
+      <PageHeader
+        eyebrow="Recurring"
+        title="Subscriptions"
+        description="Manage recurring bills and keep upcoming expenses predictable."
+        actions={
+          <Button className="h-11 w-full rounded-xl sm:w-auto" onClick={() => setShowAdd(true)}>
+            <Plus className="size-4" />
+            Add subscription
+          </Button>
+        }
       />
+
+      <PageState loading={loading} error={error} variant="cards-table" onRetry={fetchData} />
+
+      {!loading && !error && (
+        <>
+          <section className="grid gap-4 sm:grid-cols-2" aria-label="Subscription cost summary">
+            <StatCard
+              label="Estimated monthly cost"
+              value={formatCurrency(monthlyTotal)}
+              subtitle={pluralize(activeMonthly.length, "active subscription")}
+              icon={<Repeat className="size-4" />}
+            />
+            <StatCard
+              label="Estimated yearly cost"
+              value={formatCurrency(monthlyTotal * 12)}
+              subtitle="Annualized from active schedules."
+              icon={<CalendarClock className="size-4" />}
+            />
+          </section>
+
+          <SubscriptionList
+            subscriptions={subscriptions}
+            onEdit={(sub) => setEditing(sub)}
+            onAdd={() => setShowAdd(true)}
+            onRefresh={fetchData}
+          />
+        </>
+      )}
 
       <SubscriptionForm
         categories={categories}
         open={showAdd}
         onOpenChange={setShowAdd}
-        onSuccess={fetchSubscriptions}
+        onSuccess={fetchData}
       />
 
       {editing && (
@@ -95,7 +110,7 @@ export default function SubscriptionsPage() {
           categories={categories}
           open={!!editing}
           onOpenChange={(open) => !open && setEditing(undefined)}
-          onSuccess={fetchSubscriptions}
+          onSuccess={fetchData}
         />
       )}
     </div>

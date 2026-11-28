@@ -87,12 +87,15 @@ ${BUDGET_DATA_DIR}/budget.db   ->   /app/data/budget.db inside the container
 `BUDGET_DATA_DIR` defaults to `/mnt/nvme1/budget-app`. Override it in `.env` when
 the disk is mounted somewhere else.
 
-The directory must be owned by uid/gid **1001**, which is the `nextjs` user the
-container runs as:
+The data and backup directories must be writable by the configured container
+user. The defaults are uid/gid **1000**, matching a typical first Linux user:
 
 ```bash
-sudo install -d -o 1001 -g 1001 -m 755 /mnt/nvme1/budget-app
+sudo install -d -o 1000 -g 1000 -m 755 /mnt/nvme1/budget-app
+sudo install -d -o 1000 -g 1000 -m 755 /mnt/vellside/db-backups
 ```
+
+Set `BUDGET_UID` and `BUDGET_GID` in `.env` when the host user uses different IDs.
 
 Because this is a bind mount, `docker-compose down -v` no longer deletes your data.
 
@@ -112,19 +115,46 @@ idempotent and the seed step skips a non-empty database.
 
 ## Backup & Restore
 
+The app includes a **Backups** page that creates, downloads, restores, and
+rotates SQLite backups. Docker stores these files on the host at
+`/mnt/vellside/db-backups` by default. Override that location with
+`BUDGET_BACKUP_DIR` in `.env`.
+
+For a manual backup:
+
 ```bash
 # Backup (stop the app first so the DB is not mid-write)
-docker-compose down
-tar czf budget-$(date +%Y%m%d).tar.gz -C /mnt/nvme1 budget-app
-docker-compose up -d
+docker compose down
+sudo install -d -m 755 /mnt/vellside/db-backups
+tar czf /mnt/vellside/db-backups/budget-$(date +%Y%m%d).tar.gz -C /mnt/nvme1 budget-app
+docker compose up -d
 
 # Restore
-docker-compose down
-tar xzf budget-YYYYMMDD.tar.gz -C /mnt/nvme1
-docker-compose up -d
+docker compose down
+tar xzf /mnt/vellside/db-backups/budget-YYYYMMDD.tar.gz -C /mnt/nvme1
+docker compose up -d
 ```
 
 ---
+
+## Daily budgeting
+
+The overview shows net monthly spending, the remaining budget (including the
+existing rollover), category limits, and recurring bills due in the next 30 days.
+Bills that already have a linked expense on their scheduled day are excluded.
+The month-end projection uses spending recorded so far and elapsed calendar days;
+it is an estimate of expenses, not a forecast of your bank balance. Historical
+months show actual spending and future months do not extrapolate.
+
+Use **Add expense** from any page, or press **N** when you are not typing. The
+form remembers the last category, supports refunds, and can stay open for multiple
+entries. Use **Duplicate** beside an expense to start a new entry dated today.
+
+Expense filters are remembered in the current browser session. Search, categories,
+date ranges, signed amount ranges, and sorting apply to all matching records.
+Pagination displays complete counts and totals; CSV export includes every matching
+record across all pages. Selection for bulk changes applies to the current page.
+Monthly charts and the year-to-date table are available under spending history.
 
 ## Importing Your CSV
 

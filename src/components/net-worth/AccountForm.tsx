@@ -15,6 +15,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -81,32 +82,38 @@ export function AccountForm({ account, open, onOpenChange, onSuccess }: AccountF
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !loading && onOpenChange(next)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit Account" : "Add Account"}</DialogTitle>
+          <DialogTitle>{isEdit ? "Edit account" : "Add account"}</DialogTitle>
+          <DialogDescription>
+            Track checking, savings, or cash balances toward your total net worth.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="acct-name">Account Name</Label>
+            <Label htmlFor="acct-name">Account name</Label>
             <Input
               id="acct-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Chase Checking, Emergency Fund"
+              className="h-11 rounded-xl"
               required
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Account Type</Label>
+              <Label>Account type</Label>
               <Select value={type} onValueChange={(v) => setType(v as AccountType)}>
-                <SelectTrigger>
+                <SelectTrigger className="h-11 w-full rounded-xl">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {ACCOUNT_TYPES.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -120,16 +127,23 @@ export function AccountForm({ account, open, onOpenChange, onSuccess }: AccountF
                 value={balance}
                 onChange={(e) => setBalance(e.target.value)}
                 placeholder="0.00"
+                className="h-11 rounded-xl"
                 required
               />
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 rounded-xl"
+              disabled={loading}
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? "Saving..." : isEdit ? "Save" : "Add"}
+            <Button type="submit" className="h-11 rounded-xl" disabled={loading}>
+              {loading ? "Saving..." : isEdit ? "Save changes" : "Add account"}
             </Button>
           </DialogFooter>
         </form>

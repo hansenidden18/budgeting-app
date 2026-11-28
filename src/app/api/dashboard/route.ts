@@ -8,15 +8,19 @@ export async function GET(request: Request) {
   const year = parseInt(searchParams.get("year") ?? String(now.getFullYear()))
   const month = parseInt(searchParams.get("month") ?? String(now.getMonth() + 1))
 
+  if (!Number.isInteger(year) || year < 1900 || year > 9999 || !Number.isInteger(month) || month < 1 || month > 12) {
+    return NextResponse.json({ error: "Invalid year or month" }, { status: 400 })
+  }
+
   const categories = await prisma.category.findMany()
   const catMap = new Map(categories.map((c) => [c.id, c]))
 
-  const startOfYear = new Date(year, 0, 1)
-  const endOfYear = new Date(year + 1, 0, 1)
-  const startOfMonth = new Date(year, month - 1, 1)
-  const endOfMonth = new Date(year, month, 1)
+  const startOfYear = new Date(Date.UTC(year, 0, 1))
+  const endOfYear = new Date(Date.UTC(year + 1, 0, 1))
+  const startOfMonth = new Date(Date.UTC(year, month - 1, 1))
+  const endOfMonth = new Date(Date.UTC(year, month, 1))
 
-  const twelveMonthsAgo = new Date(year, month - 13, 1)
+  const twelveMonthsAgo = new Date(Date.UTC(year, month - 13, 1))
 
   const allExpenses = await prisma.expense.findMany({
     where: { date: { gte: twelveMonthsAgo, lt: endOfMonth } },
@@ -29,7 +33,7 @@ export async function GET(request: Request) {
 
   for (const e of allExpenses) {
     const d = new Date(e.date)
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`
     if (!monthlyMap.has(key)) monthlyMap.set(key, new Map())
     const catGroup = monthlyMap.get(key)!
     const catName = e.category.name
@@ -58,6 +62,7 @@ export async function GET(request: Request) {
     const d = new Date(e.date)
     return d >= startOfMonth && d < endOfMonth
   })
+  const recentExpenses = periodExpenses.slice(-5).reverse()
 
   const periodCatMap = new Map<string, { value: number; color: string }>()
   for (const e of periodExpenses) {
@@ -84,7 +89,7 @@ export async function GET(request: Request) {
 
   for (const e of ytdExpenses) {
     const d = new Date(e.date)
-    const mName = monthNames[d.getMonth()]
+    const mName = monthNames[d.getUTCMonth()]
     const catName = e.category.name
     if (!ytdData[catName]) ytdData[catName] = {}
     ytdData[catName][mName] = (ytdData[catName][mName] ?? 0) + e.amount
@@ -96,8 +101,8 @@ export async function GET(request: Request) {
     .reduce((sum, e) => sum + e.amount, 0)
 
   // Previous month comparison
-  const prevMonthStart = new Date(year, month - 2, 1)
-  const prevMonthEnd = new Date(year, month - 1, 1)
+  const prevMonthStart = new Date(Date.UTC(year, month - 2, 1))
+  const prevMonthEnd = new Date(Date.UTC(year, month - 1, 1))
   const prevExpenses = allExpenses.filter((e) => {
     const d = new Date(e.date)
     return d >= prevMonthStart && d < prevMonthEnd
@@ -173,5 +178,6 @@ export async function GET(request: Request) {
     categoryColors: Object.fromEntries(categories.map((c) => [c.name, c.color])),
     insights,
     budgetStatus,
+    recentExpenses,
   })
 }

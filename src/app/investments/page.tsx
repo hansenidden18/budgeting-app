@@ -4,9 +4,12 @@ import { useEffect, useState, useCallback } from "react"
 import { Plus, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { PageHeader } from "@/components/ui/page-header"
+import { PageState } from "@/components/ui/page-state"
 import { PortfolioSummary } from "@/components/investments/PortfolioSummary"
 import { HoldingsTable } from "@/components/investments/HoldingsTable"
 import { InvestmentForm } from "@/components/investments/InvestmentForm"
+import { pluralize } from "@/lib/utils"
 import type { Investment } from "@/lib/types"
 
 export default function InvestmentsPage() {
@@ -14,14 +17,25 @@ export default function InvestmentsPage() {
   const [showAdd, setShowAdd] = useState(false)
   const [editing, setEditing] = useState<Investment | undefined>()
   const [refreshing, setRefreshing] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   const fetchInvestments = useCallback(async () => {
-    const res = await fetch("/api/investments")
-    setInvestments(await res.json())
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch("/api/investments")
+      if (!res.ok) throw new Error("Investments request failed")
+      setInvestments(await res.json())
+    } catch {
+      setError("Unable to load investments.")
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => {
-    fetchInvestments()
+    void fetchInvestments()
   }, [fetchInvestments])
 
   async function handleRefreshPrices() {
@@ -29,8 +43,9 @@ export default function InvestmentsPage() {
     try {
       const res = await fetch("/api/investments/refresh-prices", { method: "POST" })
       const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? "Price refresh failed")
       if (data.updated > 0) {
-        toast.success(`Updated ${data.updated} price${data.updated > 1 ? "s" : ""}`)
+        toast.success(`Updated ${pluralize(data.updated, "price")}`)
       }
       if (data.errors?.length > 0) {
         for (const err of data.errors) {
@@ -54,36 +69,54 @@ export default function InvestmentsPage() {
     .sort((a, b) => b - a)[0]
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Investments</h1>
-          <p className="text-sm text-muted-foreground">Track your portfolio performance</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={handleRefreshPrices} disabled={refreshing}>
-            <RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-            {refreshing ? "Refreshing..." : "Refresh Prices"}
-          </Button>
-          <Button onClick={() => setShowAdd(true)}>
-            <Plus className="mr-2 h-4 w-4" /> Add Holding
-          </Button>
-        </div>
-      </div>
-
-      {latestUpdate && (
-        <p className="text-xs text-muted-foreground">
-          Prices last updated: {new Date(latestUpdate).toLocaleString()}
-        </p>
-      )}
-
-      <PortfolioSummary investments={investments} />
-
-      <HoldingsTable
-        investments={investments}
-        onEdit={(inv) => setEditing(inv)}
-        onRefresh={fetchInvestments}
+    <div className="page-enter space-y-6">
+      <PageHeader
+        eyebrow="Portfolio"
+        title="Investments"
+        description={
+          latestUpdate
+            ? `Track holdings and returns · Prices updated ${new Date(latestUpdate).toLocaleString()}`
+            : "Track holdings, cost basis, and live market returns."
+        }
+        actions={
+          <>
+            <Button
+              className="h-11 flex-1 rounded-xl sm:flex-none"
+              variant="outline"
+              onClick={handleRefreshPrices}
+              disabled={refreshing}
+            >
+              <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} />
+              {refreshing ? "Refreshing..." : "Refresh prices"}
+            </Button>
+            <Button
+              className="h-11 flex-1 rounded-xl sm:flex-none"
+              onClick={() => setShowAdd(true)}
+            >
+              <Plus className="size-4" />
+              Add holding
+            </Button>
+          </>
+        }
       />
+
+      <PageState
+        loading={loading}
+        error={error}
+        variant="cards-table"
+        onRetry={fetchInvestments}
+      />
+
+      {!loading && !error && <PortfolioSummary investments={investments} />}
+
+      {!loading && !error && (
+        <HoldingsTable
+          investments={investments}
+          onEdit={(inv) => setEditing(inv)}
+          onAdd={() => setShowAdd(true)}
+          onRefresh={fetchInvestments}
+        />
+      )}
 
       <InvestmentForm
         open={showAdd}

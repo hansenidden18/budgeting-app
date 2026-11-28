@@ -1,8 +1,7 @@
 "use client"
 
-import { Pencil, Trash2 } from "lucide-react"
+import { Calendar, CheckCircle2, Pencil, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { formatCurrency } from "@/lib/utils"
 import type { SavingsGoal } from "@/lib/types"
 
@@ -12,67 +11,95 @@ interface GoalCardProps {
   onDelete: (goal: SavingsGoal) => void
 }
 
+function getDaysLeft(deadline: string): number {
+  const now = new Date()
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  const target = new Date(deadline)
+  const targetUtc = Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate())
+  return Math.max(0, Math.ceil((targetUtc - todayUtc) / (1000 * 60 * 60 * 24)))
+}
+
 export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
-  const percent = goal.targetAmount > 0
-    ? Math.min((goal.currentAmount / goal.targetAmount) * 100, 100)
-    : 0
+  const percent =
+    goal.targetAmount > 0
+      ? Math.min((goal.currentAmount / goal.targetAmount) * 100, 100)
+      : 0
   const remaining = goal.targetAmount - goal.currentAmount
-
-  let barColor = "bg-red-500"
-  if (percent >= 75) barColor = "bg-emerald-500"
-  else if (percent >= 25) barColor = "bg-amber-500"
-
-  let daysLeft: number | null = null
-  if (goal.deadline) {
-    const diff = new Date(goal.deadline).getTime() - Date.now()
-    daysLeft = Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)))
-  }
+  const reached = remaining <= 0 && goal.targetAmount > 0
+  const daysLeft = goal.deadline ? getDaysLeft(goal.deadline) : null
 
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <div className="flex items-start justify-between mb-3">
-          <div>
-            <h3 className="font-semibold">{goal.name}</h3>
-            {daysLeft !== null && (
-              <p className="text-xs text-muted-foreground">
-                {daysLeft === 0 ? "Deadline reached" : `${daysLeft} day${daysLeft !== 1 ? "s" : ""} left`}
-              </p>
-            )}
-          </div>
-          <div className="flex gap-1">
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onEdit(goal)}>
-              <Pencil className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-destructive hover:text-destructive"
-              onClick={() => onDelete(goal)}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
-          </div>
+    <div className="flex flex-col justify-between rounded-2xl border bg-card p-5 sm:p-6">
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="truncate text-base font-semibold tracking-tight">{goal.name}</h3>
+          {daysLeft !== null && (
+            <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Calendar className="size-3.5" aria-hidden="true" />
+              {daysLeft === 0
+                ? "Deadline reached"
+                : `${daysLeft} day${daysLeft !== 1 ? "s" : ""} left`}
+            </p>
+          )}
         </div>
+        <div className="flex shrink-0 gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10 rounded-xl"
+            onClick={() => onEdit(goal)}
+            aria-label={`Edit ${goal.name}`}
+          >
+            <Pencil className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10 rounded-xl text-destructive hover:text-destructive"
+            onClick={() => onDelete(goal)}
+            aria-label={`Delete ${goal.name}`}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        </div>
+      </div>
 
-        {/* Progress bar */}
-        <div className="mb-2 h-3 w-full overflow-hidden rounded-full bg-muted">
+      <div>
+        <div
+          className="mb-2.5 h-2 w-full overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-label={`${goal.name} progress`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(percent)}
+        >
           <div
-            className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+            className={`h-full rounded-full transition-all duration-500 ${
+              reached ? "bg-positive" : "bg-primary"
+            }`}
             style={{ width: `${percent}%` }}
           />
         </div>
 
-        <div className="flex justify-between text-sm">
-          <span className="font-mono font-medium">{formatCurrency(goal.currentAmount)}</span>
-          <span className="text-muted-foreground">of {formatCurrency(goal.targetAmount)}</span>
+        <div className="flex items-baseline justify-between gap-2 text-sm">
+          <span className="font-semibold tabular-nums">{formatCurrency(goal.currentAmount)}</span>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            of {formatCurrency(goal.targetAmount)}
+          </span>
         </div>
-        <div className="flex justify-between text-xs text-muted-foreground mt-1">
+
+        <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
           <span>{percent.toFixed(0)}% complete</span>
-          {remaining > 0 && <span>{formatCurrency(remaining)} to go</span>}
-          {remaining <= 0 && <span className="text-emerald-600 dark:text-emerald-400 font-medium">Goal reached!</span>}
+          {reached ? (
+            <span className="inline-flex items-center gap-1 font-medium text-positive">
+              <CheckCircle2 className="size-3.5" aria-hidden="true" />
+              Goal reached
+            </span>
+          ) : (
+            <span className="tabular-nums">{formatCurrency(remaining)} to go</span>
+          )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }

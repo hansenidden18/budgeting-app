@@ -9,10 +9,13 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>
 }
 
-// Shows an "Install app" button only when the browser offers installation
-// (Chrome/Edge/Android fire `beforeinstallprompt`). Hidden once installed or
-// when the prompt isn't available (e.g. iOS Safari uses Share > Add to Home).
-export function InstallPrompt() {
+interface InstallPromptProps {
+  variant?: "sidebar" | "icon"
+}
+
+// Shows an "Install app" trigger only when the browser offers installation
+// (Chrome/Edge/Android fire `beforeinstallprompt`).
+export function InstallPrompt({ variant = "sidebar" }: InstallPromptProps) {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
 
   useEffect(() => {
@@ -31,18 +34,36 @@ export function InstallPrompt() {
 
   if (!deferred) return null
 
+  async function install() {
+    if (!deferred) return
+    await deferred.prompt()
+    await deferred.userChoice
+    setDeferred(null)
+  }
+
+  if (variant === "icon") {
+    return (
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-11 rounded-xl"
+        onClick={() => void install()}
+        aria-label="Install app"
+        title="Install app"
+      >
+        <Download className="size-5" />
+      </Button>
+    )
+  }
+
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={async () => {
-        await deferred.prompt()
-        await deferred.userChoice
-        setDeferred(null)
-      }}
+    <button
+      type="button"
+      onClick={() => void install()}
+      className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
     >
-      <Download className="size-4" />
-      <span className="hidden sm:inline">Install app</span>
-    </Button>
+      <Download className="size-[18px]" />
+      Install app
+    </button>
   )
 }

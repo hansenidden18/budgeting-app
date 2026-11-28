@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import { ThemeProvider } from "next-themes"
 import { Navbar } from "@/components/layout/Navbar"
+import { QuickExpense } from "@/components/layout/QuickExpense"
 import { Toaster } from "@/components/ui/sonner"
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister"
-import { InstallPrompt } from "@/components/pwa/InstallPrompt"
 import "./globals.css"
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] })
@@ -23,8 +23,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f6f1" },
+    { media: "(prefers-color-scheme: dark)", color: "#141d1b" },
   ],
 }
 
@@ -35,14 +35,17 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <main className="mx-auto max-w-7xl px-4 py-6 pb-24">
-            {children}
-          </main>
+          <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-card focus:px-4 focus:py-2.5 focus:shadow-lg">
+            Skip to content
+          </a>
           <Navbar />
-          <div className="fixed bottom-24 right-4 z-50">
-            <InstallPrompt />
+          <div className="lg:ml-60">
+            <main id="main-content" tabIndex={-1} className="mx-auto min-h-dvh max-w-[1440px] px-4 py-6 pb-28 focus:outline-none sm:px-7 lg:px-10 lg:py-10">
+              {children}
+            </main>
           </div>
-          <Toaster richColors />
+          <QuickExpense />
+          <Toaster richColors position="top-right" />
           <ServiceWorkerRegister />
         </ThemeProvider>
       </body>

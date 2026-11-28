@@ -4,13 +4,17 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: budget-tracker
+    user: "${BUDGET_UID:-1000}:${BUDGET_GID:-1000}"
     ports:
       - "${BUDGET_PORT:-3000}:3000"
     environment:
       - DATABASE_URL=file:/app/data/budget.db
+      - BACKUP_DIR=/app/db-backups
+      - HOME=/tmp
       - NODE_ENV=production
     volumes:
       # The SQLite DB lives on the portable disk, not in a Docker volume.
       # Override BUDGET_DATA_DIR in .env if the disk mounts elsewhere.
       - ${BUDGET_DATA_DIR:-/mnt/nvme1/budget-app}:/app/data
+      - ${BUDGET_BACKUP_DIR:-/mnt/vellside/db-backups}:/app/db-backups
     restart: unless-stopped

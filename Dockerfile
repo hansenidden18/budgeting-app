@@ -13,7 +13,7 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV DATABASE_URL="file:./data/budget.db"
 RUN npx prisma generate
-RUN npm run build
+RUN NODE_OPTIONS=--max-old-space-size=768 npm run build -- --webpack
 
 # Stage 3: Production runner
 FROM node:20-alpine AS runner

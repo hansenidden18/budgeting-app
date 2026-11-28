@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+data
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/*.log
+coverage
+tests
+graphify-out
+.agents
+.codex
+*.tsbuildinfo

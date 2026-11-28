@@ -30,8 +30,8 @@ export async function computeBudgetStatus(
   const expenses = await prisma.expense.findMany({
     where: {
       date: {
-        gte: new Date(year, 0, 1),
-        lt: new Date(year, month, 1),
+        gte: new Date(Date.UTC(year, 0, 1)),
+        lt: new Date(Date.UTC(year, month, 1)),
       },
     },
     select: { date: true, amount: true },
@@ -39,7 +39,7 @@ export async function computeBudgetStatus(
 
   const spentByMonth = new Map<number, number>()
   for (const e of expenses) {
-    const m = new Date(e.date).getMonth() + 1
+    const m = new Date(e.date).getUTCMonth() + 1
     spentByMonth.set(m, (spentByMonth.get(m) ?? 0) + e.amount)
   }
 

@@ -16,6 +16,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -113,7 +114,13 @@ export function InvestmentForm({ investment, open, onOpenChange, onSuccess }: In
       if (!res.ok) {
         toast.error(data.error ?? "Something went wrong")
       } else {
-        toast.success(isEdit ? "Investment updated" : data.merged ? "Holding merged - quantity updated" : "Investment added")
+        toast.success(
+          isEdit
+            ? "Investment updated"
+            : data.merged
+              ? "Holding merged — quantity updated"
+              : "Investment added"
+        )
         onOpenChange(false)
         onSuccess()
       }
@@ -125,13 +132,16 @@ export function InvestmentForm({ investment, open, onOpenChange, onSuccess }: In
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !loading && onOpenChange(next)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit Holding" : "Add Holding"}</DialogTitle>
+          <DialogTitle>{isEdit ? "Edit holding" : "Add holding"}</DialogTitle>
+          <DialogDescription>
+            Record cost basis and current value to track performance and net worth.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="inv-name">Name</Label>
               <Input
@@ -139,23 +149,27 @@ export function InvestmentForm({ investment, open, onOpenChange, onSuccess }: In
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Nvidia or Bitcoin"
+                className="h-11 rounded-xl"
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label>Asset Type</Label>
+              <Label>Asset type</Label>
               <Select value={assetType} onValueChange={(v) => setAssetType(v as AssetType)}>
-                <SelectTrigger>
+                <SelectTrigger className="h-11 w-full rounded-xl">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {ASSET_TYPES.map((t) => (
-                    <SelectItem key={t} value={t}>{ASSET_TYPE_LABELS[t]}</SelectItem>
+                    <SelectItem key={t} value={t}>
+                      {ASSET_TYPE_LABELS[t]}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
+
           {!isPrivate && (
             <div className="space-y-2">
               <Label htmlFor="ticker">Ticker (for live price refresh)</Label>
@@ -163,42 +177,46 @@ export function InvestmentForm({ investment, open, onOpenChange, onSuccess }: In
                 <Input
                   id="ticker"
                   value={ticker}
-                  onChange={(e) => { setTicker(e.target.value.toUpperCase()); setTickerResult(null) }}
+                  onChange={(e) => {
+                    setTicker(e.target.value.toUpperCase())
+                    setTickerResult(null)
+                  }}
                   placeholder="e.g. AAPL, BTC-USD, VTI"
-                  className="flex-1"
+                  className="h-11 flex-1 rounded-xl"
                 />
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   onClick={verifyTicker}
                   disabled={!ticker.trim() || verifying}
-                  className="shrink-0"
+                  className="h-11 shrink-0 rounded-xl px-4"
                 >
-                  {verifying ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify"}
+                  {verifying ? <Loader2 className="size-4 animate-spin" /> : "Verify"}
                 </Button>
               </div>
               {tickerResult && (
-                <div className={`flex items-start gap-2 rounded-md border px-3 py-2 text-sm ${
-                  tickerResult.valid
-                    ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900/40 dark:bg-emerald-950/30"
-                    : "border-red-200 bg-red-50 dark:border-red-900/40 dark:bg-red-950/30"
-                }`}>
+                <div
+                  className={`flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm ${
+                    tickerResult.valid
+                      ? "border-positive/30 bg-positive/10"
+                      : "border-destructive/30 bg-destructive/10"
+                  }`}
+                >
                   {tickerResult.valid ? (
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <Check className="mt-0.5 size-4 shrink-0 text-positive" />
                   ) : (
-                    <X className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
+                    <X className="mt-0.5 size-4 shrink-0 text-destructive" />
                   )}
                   <div>
                     {tickerResult.valid ? (
                       <>
                         <p className="font-medium">{tickerResult.fullName}</p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-muted-foreground tabular-nums">
                           ${tickerResult.price?.toFixed(2)} {tickerResult.currency}
-                          {tickerResult.exchangeName ? ` - ${tickerResult.exchangeName}` : ""}
+                          {tickerResult.exchangeName ? ` · ${tickerResult.exchangeName}` : ""}
                         </p>
-                        <p className="text-xs text-emerald-600 dark:text-emerald-400">
-                          Current price auto-filled above.
+                        <p className="text-xs text-positive">
+                          Current price auto-filled below.
                         </p>
                       </>
                     ) : (
@@ -209,15 +227,17 @@ export function InvestmentForm({ investment, open, onOpenChange, onSuccess }: In
               )}
               {!tickerResult && (
                 <p className="text-xs text-muted-foreground">
-                  Optional. Click Verify to check the ticker and auto-fill current price. Crypto: BTC-USD, ETH-USD.
+                  Optional. Click Verify to check the ticker and fill the current price. Crypto:
+                  BTC-USD, ETH-USD.
                 </p>
               )}
             </div>
           )}
-          <div className="grid grid-cols-2 gap-4">
+
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="avg-buy">
-                {isPrivate ? "Original Value ($)" : "Avg Buy Price ($)"}
+                {isPrivate ? "Original value ($)" : "Avg buy price ($)"}
               </Label>
               <Input
                 id="avg-buy"
@@ -226,12 +246,13 @@ export function InvestmentForm({ investment, open, onOpenChange, onSuccess }: In
                 value={avgBuyPrice}
                 onChange={(e) => setAvgBuyPrice(e.target.value)}
                 placeholder="0.00"
+                className="h-11 rounded-xl"
                 required
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="current-price">
-                {isPrivate ? "Current Value ($)" : "Current Price ($)"}
+                {isPrivate ? "Current value ($)" : "Current price ($)"}
               </Label>
               <Input
                 id="current-price"
@@ -240,10 +261,12 @@ export function InvestmentForm({ investment, open, onOpenChange, onSuccess }: In
                 value={currentPrice}
                 onChange={(e) => setCurrentPrice(e.target.value)}
                 placeholder="0.00"
+                className="h-11 rounded-xl"
                 required
               />
             </div>
           </div>
+
           {!isPrivate && (
             <div className="space-y-2">
               <Label htmlFor="qty">Quantity (optional)</Label>
@@ -254,9 +277,11 @@ export function InvestmentForm({ investment, open, onOpenChange, onSuccess }: In
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 placeholder="Leave blank if not tracking units"
+                className="h-11 rounded-xl"
               />
             </div>
           )}
+
           <div className="space-y-2">
             <Label htmlFor="notes">Notes (optional)</Label>
             <Input
@@ -264,14 +289,22 @@ export function InvestmentForm({ investment, open, onOpenChange, onSuccess }: In
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g. Held in Robinhood"
+              className="h-11 rounded-xl"
             />
           </div>
+
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 rounded-xl"
+              disabled={loading}
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? "Saving..." : isEdit ? "Save" : "Add"}
+            <Button type="submit" className="h-11 rounded-xl" disabled={loading}>
+              {loading ? "Saving..." : isEdit ? "Save changes" : "Add holding"}
             </Button>
           </DialogFooter>
         </form>

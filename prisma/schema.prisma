@@ -15,6 +15,7 @@ model Category {
   updatedAt     DateTime       @updatedAt
   expenses      Expense[]
   subscriptions Subscription[]
+  budgets       CategoryBudget[]
 }
 
 model Expense {
@@ -28,6 +29,8 @@ model Expense {
   subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
+
+  @@unique([subscriptionId, date])
 }
 
 model Investment {
@@ -88,4 +91,17 @@ model MonthlyBudget {
   updatedAt DateTime @updatedAt
 
   @@unique([year, month])
+}
+
+model CategoryBudget {
+  id         Int      @id @default(autoincrement())
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  year       Int
+  month      Int
+  amount     Float
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([categoryId, year, month])
 }

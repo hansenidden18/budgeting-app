@@ -91,6 +91,23 @@ export interface MonthlyBudget {
   updatedAt: string
 }
 
+export interface CategoryBudgetStatus {
+  categoryId: number
+  name: string
+  color: string
+  budget: number | null
+  spent: number
+  remaining: number | null
+  percentUsed: number | null
+  isOverBudget: boolean
+}
+
+export interface BackupInfo {
+  name: string
+  size: number
+  createdAt: string
+}
+
 export interface BudgetStatus {
   hasBudget: boolean
   baseLimit: number
@@ -130,6 +147,7 @@ export interface DashboardData {
   categoryColors: Record<string, string>
   insights: CategoryInsight[]
   budgetStatus: BudgetStatus | null
+  recentExpenses: Expense[]
 }
 
 export const ASSET_TYPE_LABELS: Record<AssetType, string> = {

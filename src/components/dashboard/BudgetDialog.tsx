@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
+import { MONTH_NAMES } from "@/lib/utils"
 import type { BudgetStatus } from "@/lib/types"
 
 interface BudgetDialogProps {
@@ -23,11 +24,6 @@ interface BudgetDialogProps {
   currentBudget: BudgetStatus | null
   onSave: () => void
 }
-
-const monthLabels = [
-  "", "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-]
 
 export function BudgetDialog({
   open,
@@ -44,7 +40,6 @@ export function BudgetDialog({
 
   useEffect(() => {
     if (open) {
-      // Prefill from current budget
       if (currentBudget?.hasBudget) {
         setAmount(String(currentBudget.baseLimit))
         setHasExplicitBudget(!currentBudget.isDefault)
@@ -56,7 +51,8 @@ export function BudgetDialog({
     }
   }, [open, currentBudget])
 
-  async function handleSave() {
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault()
     const parsed = parseFloat(amount)
     if (isNaN(parsed) || parsed < 0) {
       toast.error("Enter a valid budget amount")
@@ -65,20 +61,20 @@ export function BudgetDialog({
 
     setSaving(true)
     try {
-      // Save month-specific budget
-      await fetch("/api/budget", {
+      const response = await fetch("/api/budget", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ year, month, amount: parsed }),
       })
+      if (!response.ok) throw new Error("Budget save failed")
 
-      // Also set as default if checked
       if (setAsDefault) {
-        await fetch("/api/budget", {
+        const defaultResponse = await fetch("/api/budget", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ year: 0, month: 0, amount: parsed }),
         })
+        if (!defaultResponse.ok) throw new Error("Default budget save failed")
       }
 
       toast.success("Budget saved")
@@ -94,9 +90,10 @@ export function BudgetDialog({
   async function handleRemoveOverride() {
     setSaving(true)
     try {
-      await fetch(`/api/budget?year=${year}&month=${month}`, {
+      const response = await fetch(`/api/budget?year=${year}&month=${month}`, {
         method: "DELETE",
       })
+      if (!response.ok) throw new Error("Budget removal failed")
       toast.success("Override removed, using default budget")
       onOpenChange(false)
       onSave()
@@ -107,21 +104,25 @@ export function BudgetDialog({
     }
   }
 
+  const monthName = MONTH_NAMES[month - 1] ?? ""
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Set Monthly Budget</DialogTitle>
+          <DialogTitle>Set monthly budget</DialogTitle>
           <DialogDescription>
-            Budget for {monthLabels[month]} {year}
+            Spending limit for {monthName} {year}.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label htmlFor="budget-amount">Monthly limit</Label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+        <form onSubmit={handleSave} className="space-y-4">
+          <div className="space-y-2 rounded-2xl bg-muted/50 p-4 focus-within:ring-2 focus-within:ring-ring/40">
+            <Label htmlFor="budget-amount" className="text-muted-foreground">
+              Monthly limit (USD)
+            </Label>
+            <div className="flex items-center gap-2">
+              <span className="text-2xl text-muted-foreground" aria-hidden="true">
                 $
               </span>
               <Input
@@ -132,41 +133,47 @@ export function BudgetDialog({
                 placeholder="3000"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="pl-7 font-mono"
+                className="h-12 border-0 bg-transparent p-0 text-3xl font-semibold tracking-tight shadow-none focus-visible:border-0 focus-visible:ring-0 md:text-3xl"
               />
             </div>
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm text-muted-foreground">
             <input
               type="checkbox"
-              className="w-4 h-4 rounded border-border/40 cursor-pointer"
+              className="size-4 cursor-pointer rounded accent-primary"
               checked={setAsDefault}
               onChange={(e) => setSetAsDefault(e.target.checked)}
             />
-            <span className="text-sm">Also set as default for all months</span>
+            <span>Also set as default for all months</span>
           </label>
-        </div>
 
-        <DialogFooter>
-          {hasExplicitBudget && (
+          <DialogFooter>
+            {hasExplicitBudget && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleRemoveOverride}
+                disabled={saving}
+                className="h-11 rounded-xl text-muted-foreground sm:mr-auto"
+              >
+                Remove override
+              </Button>
+            )}
             <Button
+              type="button"
               variant="outline"
-              size="sm"
-              onClick={handleRemoveOverride}
+              className="h-11 rounded-xl"
+              onClick={() => onOpenChange(false)}
               disabled={saving}
-              className="mr-auto text-muted-foreground"
             >
-              Remove Override
+              Cancel
             </Button>
-          )}
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button onClick={handleSave} disabled={saving}>
-            {saving ? "Saving..." : "Save"}
-          </Button>
-        </DialogFooter>
+            <Button type="submit" className="h-11 rounded-xl" disabled={saving}>
+              {saving ? "Saving..." : "Save budget"}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )

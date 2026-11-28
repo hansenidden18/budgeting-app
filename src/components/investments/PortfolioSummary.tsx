@@ -1,7 +1,8 @@
 "use client"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { formatCurrency } from "@/lib/utils"
+import { Briefcase, Percent, TrendingUp } from "lucide-react"
+import { StatCard } from "@/components/ui/stat-card"
+import { formatCurrency, pluralize } from "@/lib/utils"
 import type { Investment } from "@/lib/types"
 
 interface PortfolioSummaryProps {
@@ -18,38 +19,27 @@ export function PortfolioSummary({ investments }: PortfolioSummaryProps) {
   const totalPct = totalCost > 0 ? (totalGainLoss / totalCost) * 100 : 0
 
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">Total Portfolio Value</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-2xl font-bold">{formatCurrency(totalValue)}</p>
-          <p className="text-xs text-muted-foreground">{investments.length} holding(s)</p>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">Total Gain / Loss</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className={`text-2xl font-bold ${totalGainLoss >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
-            {totalGainLoss >= 0 ? "+" : ""}{formatCurrency(totalGainLoss)}
-          </p>
-          <p className="text-xs text-muted-foreground">vs cost basis</p>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">Overall Return</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className={`text-2xl font-bold ${totalPct >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
-            {totalPct >= 0 ? "+" : ""}{totalPct.toFixed(2)}%
-          </p>
-          <p className="text-xs text-muted-foreground">cost basis {formatCurrency(totalCost)}</p>
-        </CardContent>
-      </Card>
-    </div>
+    <section className="grid gap-4 sm:grid-cols-3" aria-label="Portfolio summary">
+      <StatCard
+        label="Portfolio value"
+        value={formatCurrency(totalValue)}
+        subtitle={pluralize(investments.length, "holding")}
+        icon={<Briefcase className="size-4" />}
+      />
+      <StatCard
+        label="Total gain / loss"
+        value={`${totalGainLoss >= 0 ? "+" : ""}${formatCurrency(totalGainLoss)}`}
+        valueClassName={totalGainLoss >= 0 ? "text-positive" : "text-destructive"}
+        subtitle="Compared to cost basis."
+        icon={<TrendingUp className="size-4" />}
+      />
+      <StatCard
+        label="Overall return"
+        value={`${totalPct >= 0 ? "+" : ""}${totalPct.toFixed(2)}%`}
+        valueClassName={totalPct >= 0 ? "text-positive" : "text-destructive"}
+        subtitle={`Cost basis ${formatCurrency(totalCost)}`}
+        icon={<Percent className="size-4" />}
+      />
+    </section>
   )
 }

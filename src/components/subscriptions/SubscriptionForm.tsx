@@ -15,6 +15,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -36,7 +37,13 @@ interface SubscriptionFormProps {
   onSuccess: () => void
 }
 
-export function SubscriptionForm({ subscription, categories, open, onOpenChange, onSuccess }: SubscriptionFormProps) {
+export function SubscriptionForm({
+  subscription,
+  categories,
+  open,
+  onOpenChange,
+  onSuccess,
+}: SubscriptionFormProps) {
   const isEdit = !!subscription
   const [name, setName] = useState("")
   const [amount, setAmount] = useState("")
@@ -51,10 +58,20 @@ export function SubscriptionForm({ subscription, categories, open, onOpenChange,
     if (open) {
       setName(subscription?.name ?? "")
       setAmount(subscription ? String(subscription.amount) : "")
-      setCategoryId(subscription ? String(subscription.categoryId) : categories[0] ? String(categories[0].id) : "")
+      setCategoryId(
+        subscription
+          ? String(subscription.categoryId)
+          : categories[0]
+            ? String(categories[0].id)
+            : ""
+      )
       setFrequency((subscription?.frequency as SubscriptionFrequency) ?? "MONTHLY")
       setDayOfMonth(subscription ? String(subscription.dayOfMonth) : "1")
-      setStartDate(subscription ? formatDateInput(subscription.startDate) : formatDateInput(new Date().toISOString()))
+      setStartDate(
+        subscription
+          ? formatDateInput(subscription.startDate)
+          : formatDateInput(new Date().toISOString())
+      )
       setEndDate(subscription?.endDate ? formatDateInput(subscription.endDate) : "")
     }
   }, [open, subscription, categories])
@@ -95,13 +112,16 @@ export function SubscriptionForm({ subscription, categories, open, onOpenChange,
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !loading && onOpenChange(next)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit Subscription" : "Add Subscription"}</DialogTitle>
+          <DialogTitle>{isEdit ? "Edit subscription" : "Add subscription"}</DialogTitle>
+          <DialogDescription>
+            Schedule recurring bills so they appear in your upcoming forecast.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="sub-name">Name</Label>
               <Input
@@ -109,6 +129,7 @@ export function SubscriptionForm({ subscription, categories, open, onOpenChange,
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Netflix, Spotify"
+                className="h-11 rounded-xl"
                 required
               />
             </div>
@@ -121,15 +142,17 @@ export function SubscriptionForm({ subscription, categories, open, onOpenChange,
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0.00"
+                className="h-11 rounded-xl"
                 required
               />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Category</Label>
               <Select value={categoryId} onValueChange={setCategoryId}>
-                <SelectTrigger>
+                <SelectTrigger className="h-11 w-full rounded-xl">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -137,7 +160,7 @@ export function SubscriptionForm({ subscription, categories, open, onOpenChange,
                     <SelectItem key={cat.id} value={String(cat.id)}>
                       <span className="flex items-center gap-2">
                         <span
-                          className="inline-block h-2.5 w-2.5 rounded-full"
+                          className="inline-block size-2.5 rounded-full"
                           style={{ backgroundColor: cat.color }}
                         />
                         {cat.name}
@@ -149,21 +172,27 @@ export function SubscriptionForm({ subscription, categories, open, onOpenChange,
             </div>
             <div className="space-y-2">
               <Label>Frequency</Label>
-              <Select value={frequency} onValueChange={(v) => setFrequency(v as SubscriptionFrequency)}>
-                <SelectTrigger>
+              <Select
+                value={frequency}
+                onValueChange={(v) => setFrequency(v as SubscriptionFrequency)}
+              >
+                <SelectTrigger className="h-11 w-full rounded-xl">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {FREQUENCIES.map((f) => (
-                    <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>
+                    <SelectItem key={f.value} value={f.value}>
+                      {f.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
+
           {frequency !== "WEEKLY" && (
             <div className="space-y-2">
-              <Label htmlFor="day-of-month">Day of Month</Label>
+              <Label htmlFor="day-of-month">Day of month</Label>
               <Input
                 id="day-of-month"
                 type="number"
@@ -171,39 +200,50 @@ export function SubscriptionForm({ subscription, categories, open, onOpenChange,
                 max={31}
                 value={dayOfMonth}
                 onChange={(e) => setDayOfMonth(e.target.value)}
+                className="h-11 rounded-xl"
               />
               <p className="text-xs text-muted-foreground">
-                Clamped to last day for short months (e.g. 31 becomes 28 in Feb).
+                Clamped to the last day for shorter months (e.g. 31 becomes 28 in Feb).
               </p>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-4">
+
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="start-date">Start Date</Label>
+              <Label htmlFor="start-date">Start date</Label>
               <Input
                 id="start-date"
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
+                className="h-11 rounded-xl"
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="end-date">End Date (optional)</Label>
+              <Label htmlFor="end-date">End date (optional)</Label>
               <Input
                 id="end-date"
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
+                className="h-11 rounded-xl"
               />
             </div>
           </div>
+
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 rounded-xl"
+              disabled={loading}
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? "Saving..." : isEdit ? "Save" : "Add"}
+            <Button type="submit" className="h-11 rounded-xl" disabled={loading}>
+              {loading ? "Saving..." : isEdit ? "Save changes" : "Add subscription"}
             </Button>
           </DialogFooter>
         </form>
