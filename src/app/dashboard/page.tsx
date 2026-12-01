@@ -300,7 +300,7 @@ export default function DashboardPage() {
                 )}
                 <p className="mt-2 text-xs text-muted-foreground">
                   {current
-                    ? "Estimated total by month end."
+                    ? `Estimated month-end total based on ${pluralize(overview.period.elapsedDays, "day")} so far.`
                     : overview.period.isFutureMonth
                       ? "A projection is available once the month starts."
                       : "Recorded total for this completed month."}

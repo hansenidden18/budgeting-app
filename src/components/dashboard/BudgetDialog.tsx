@@ -128,8 +128,9 @@ export function BudgetDialog({
               <Input
                 id="budget-amount"
                 type="number"
+                inputMode="decimal"
                 min="0"
-                step="100"
+                step="0.01"
                 placeholder="3000"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}

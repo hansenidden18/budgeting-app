@@ -112,8 +112,9 @@ export function CategoryBudgetDialog({
               <Input
                 id="category-budget-amount"
                 type="number"
+                inputMode="decimal"
                 min="0"
-                step="10"
+                step="0.01"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
                 className="h-12 border-0 bg-transparent p-0 text-3xl font-semibold tracking-tight shadow-none focus-visible:border-0 focus-visible:ring-0 md:text-3xl"
