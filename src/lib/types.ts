@@ -150,6 +150,19 @@ export interface DashboardData {
   recentExpenses: Expense[]
 }
 
+export interface InvestmentTarget {
+  label: string
+  match: string
+  targetPercent: number
+}
+
+export interface InvestmentPlanConfig {
+  baseYear: number
+  baseMonthlyAmount: number
+  annualIncreaseRate: number
+  targets: InvestmentTarget[]
+}
+
 export const ASSET_TYPE_LABELS: Record<AssetType, string> = {
   STOCK: "Stock",
   CRYPTO: "Crypto",

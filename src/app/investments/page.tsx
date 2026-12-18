@@ -7,14 +7,19 @@ import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/ui/page-header"
 import { PageState } from "@/components/ui/page-state"
 import { PortfolioSummary } from "@/components/investments/PortfolioSummary"
+import { MonthlyPlanCard } from "@/components/investments/MonthlyPlanCard"
+import { InvestmentPlanDialog } from "@/components/investments/InvestmentPlanDialog"
 import { HoldingsTable } from "@/components/investments/HoldingsTable"
 import { InvestmentForm } from "@/components/investments/InvestmentForm"
+import { DEFAULT_INVESTMENT_PLAN } from "@/lib/investment-plan"
 import { pluralize } from "@/lib/utils"
-import type { Investment } from "@/lib/types"
+import type { Investment, InvestmentPlanConfig } from "@/lib/types"
 
 export default function InvestmentsPage() {
   const [investments, setInvestments] = useState<Investment[]>([])
+  const [plan, setPlan] = useState<InvestmentPlanConfig>(DEFAULT_INVESTMENT_PLAN)
   const [showAdd, setShowAdd] = useState(false)
+  const [showPlanDialog, setShowPlanDialog] = useState(false)
   const [editing, setEditing] = useState<Investment | undefined>()
   const [refreshing, setRefreshing] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -24,9 +29,15 @@ export default function InvestmentsPage() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch("/api/investments")
-      if (!res.ok) throw new Error("Investments request failed")
-      setInvestments(await res.json())
+      const [invRes, planRes] = await Promise.all([
+        fetch("/api/investments"),
+        fetch("/api/investments/plan"),
+      ])
+      if (!invRes.ok) throw new Error("Investments request failed")
+      setInvestments(await invRes.json())
+      if (planRes.ok) {
+        setPlan(await planRes.json())
+      }
     } catch {
       setError("Unable to load investments.")
     } finally {
@@ -110,6 +121,14 @@ export default function InvestmentsPage() {
       {!loading && !error && <PortfolioSummary investments={investments} />}
 
       {!loading && !error && (
+        <MonthlyPlanCard
+          plan={plan}
+          investments={investments}
+          onEditPlan={() => setShowPlanDialog(true)}
+        />
+      )}
+
+      {!loading && !error && (
         <HoldingsTable
           investments={investments}
           onEdit={(inv) => setEditing(inv)}
@@ -132,6 +151,13 @@ export default function InvestmentsPage() {
           onSuccess={fetchInvestments}
         />
       )}
+
+      <InvestmentPlanDialog
+        plan={plan}
+        open={showPlanDialog}
+        onOpenChange={setShowPlanDialog}
+        onSaved={setPlan}
+      />
     </div>
   )
 }

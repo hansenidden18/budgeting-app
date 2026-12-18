@@ -105,3 +105,13 @@ model CategoryBudget {
 
   @@unique([categoryId, year, month])
 }
+
+model InvestmentPlan {
+  id                 Int      @id @default(1)
+  baseYear           Int      @default(2026)
+  baseMonthlyAmount  Float    @default(550)
+  annualIncreaseRate Float    @default(10)
+  targetsJson        String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
